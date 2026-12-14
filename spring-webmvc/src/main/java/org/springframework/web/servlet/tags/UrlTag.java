@@ -34,7 +34,6 @@ import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.support.RequestDataValueProcessor;
-import org.springframework.web.util.JavaScriptUtils;
 import org.springframework.web.util.TagUtils;
 import org.springframework.web.util.UriUtils;
 
@@ -300,7 +299,7 @@ public class UrlTag extends HtmlEscapingAwareTag implements ParamAware {
 
 		// HTML and/or JavaScript escape, if demanded.
 		urlStr = htmlEscape(urlStr);
-		urlStr = (this.javaScriptEscape ? JavaScriptUtils.javaScriptEscape(urlStr) : urlStr);
+		urlStr = (this.javaScriptEscape ? TagJavaScriptUtils.javaScriptEscape(urlStr) : urlStr);
 
 		return urlStr;
 	}

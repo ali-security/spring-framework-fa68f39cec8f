@@ -178,6 +178,16 @@ public class UrlTagTests extends AbstractTagTests {
 	}
 
 	@Test
+	public void setJavaScriptEscapeTrueEscapesTemplateLiteralChars() throws JspException {
+		tag.setValue("url/`$x`");
+		tag.setVar("var");
+		tag.setJavaScriptEscape(true);
+		tag.doStartTag();
+		tag.doEndTag();
+		assertThat(context.getAttribute("var")).isEqualTo("url\\/\\u0060\\u0024x\\u0060");
+	}
+
+	@Test
 	public void setHtmlAndJavaScriptEscapeTrue() throws JspException {
 		tag.setValue("url/path");
 		tag.setVar("var");

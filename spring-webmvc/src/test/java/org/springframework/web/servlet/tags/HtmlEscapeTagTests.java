@@ -191,6 +191,27 @@ public class HtmlEscapeTagTests extends AbstractTagTests {
 	}
 
 	@Test
+	public void escapeBodyWithJavaScriptEscapeEscapesTemplateLiteralChars() throws JspException {
+		PageContext pc = createPageContext();
+		final StringBuffer result = new StringBuffer();
+		EscapeBodyTag tag = new EscapeBodyTag() {
+			@Override
+			protected String readBodyContent() {
+				return "`${alert(1)}`";
+			}
+			@Override
+			protected void writeBodyContent(String content) {
+				result.append(content);
+			}
+		};
+		tag.setPageContext(pc);
+		tag.setJavaScriptEscape(true);
+		assertThat(tag.doStartTag()).isEqualTo(BodyTag.EVAL_BODY_BUFFERED);
+		assertThat(tag.doAfterBody()).isEqualTo(Tag.SKIP_BODY);
+		assertThat(result.toString()).as("Correct content").isEqualTo("\\u0060\\u0024{alert(1)}\\u0060");
+	}
+
+	@Test
 	public void escapeBodyWithHtmlEscapeAndJavaScriptEscape() throws JspException {
 		PageContext pc = createPageContext();
 		final StringBuffer result = new StringBuffer();

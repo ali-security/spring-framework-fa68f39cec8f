@@ -302,6 +302,24 @@ public class MessageTagTests extends AbstractTagTests {
 	}
 
 	@Test
+	public void messageTagWithTextAndJavaScriptEscapeEscapesTemplateLiteralChars() throws JspException {
+		PageContext pc = createPageContext();
+		final StringBuffer message = new StringBuffer();
+		MessageTag tag = new MessageTag() {
+			@Override
+			protected void writeMessage(String msg) {
+				message.append(msg);
+			}
+		};
+		tag.setPageContext(pc);
+		tag.setText("`${alert(1)}`");
+		tag.setJavaScriptEscape(true);
+		assertThat(tag.doStartTag() == Tag.EVAL_BODY_INCLUDE).as("Correct doStartTag return value").isTrue();
+		assertThat(tag.doEndTag()).as("Correct doEndTag return value").isEqualTo(Tag.EVAL_PAGE);
+		assertThat(message.toString()).as("Correct message").isEqualTo("\\u0060\\u0024{alert(1)}\\u0060");
+	}
+
+	@Test
 	public void messageTagWithTextAndHtmlEscapeAndJavaScriptEscape() throws JspException {
 		PageContext pc = createPageContext();
 		final StringBuffer message = new StringBuffer();
