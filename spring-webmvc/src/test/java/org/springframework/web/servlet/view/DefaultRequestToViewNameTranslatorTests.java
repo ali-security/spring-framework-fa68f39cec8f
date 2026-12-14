@@ -19,11 +19,14 @@ package org.springframework.web.servlet.view;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.handler.PathPatternsParameterizedTest;
 import org.springframework.web.servlet.handler.PathPatternsTestUtils;
 import org.springframework.web.testfixture.servlet.MockHttpServletRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * @author Rick Evans
@@ -117,6 +120,22 @@ public class DefaultRequestToViewNameTranslatorTests {
 		MockHttpServletRequest request = requestFactory.apply(VIEW_NAME);
 		this.translator.setSuffix(null);
 		assertViewName(request, VIEW_NAME);
+	}
+
+	@PathPatternsParameterizedTest
+	void getViewNameWithRedirectPrefixFails(Function<String, MockHttpServletRequest> requestFactory) {
+		MockHttpServletRequest request = requestFactory.apply(UrlBasedViewResolver.REDIRECT_URL_PREFIX + VIEW_NAME);
+		assertThatExceptionOfType(ResponseStatusException.class)
+				.isThrownBy(() -> this.translator.getViewName(request))
+				.satisfies(ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+	}
+
+	@PathPatternsParameterizedTest
+	void getViewNameWithForwardPrefixFails(Function<String, MockHttpServletRequest> requestFactory) {
+		MockHttpServletRequest request = requestFactory.apply(UrlBasedViewResolver.FORWARD_URL_PREFIX + VIEW_NAME);
+		assertThatExceptionOfType(ResponseStatusException.class)
+				.isThrownBy(() -> this.translator.getViewName(request))
+				.satisfies(ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
 	}
 
 
