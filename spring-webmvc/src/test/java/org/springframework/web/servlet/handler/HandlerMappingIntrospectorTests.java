@@ -135,6 +135,64 @@ public class HandlerMappingIntrospectorTests {
 		}
 	}
 
+	@ParameterizedTest // CVE-2023-20860
+	@ValueSource(booleans = {true, false})
+	void getMatchableWithPatternWithoutLeadingSlash(boolean usePathPatterns) throws Exception {
+
+		GenericWebApplicationContext context = new GenericWebApplicationContext();
+		context.registerBean("mapping", SimpleUrlHandlerMapping.class, () -> {
+			SimpleUrlHandlerMapping mapping = new SimpleUrlHandlerMapping();
+			if (usePathPatterns) {
+				mapping.setPatternParser(new PathPatternParser());
+			}
+			mapping.setUrlMap(Collections.singletonMap("/path/*", new Object()));
+			return mapping;
+		});
+		context.refresh();
+
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/path/123");
+		MatchableHandlerMapping mapping = initIntrospector(context).getMatchableHandlerMapping(request);
+
+		assertThat(mapping).isNotNull();
+
+		// A pattern without a leading slash (e.g. mvcMatchers("**") in Spring Security)
+		// must match the same requests as the equivalent pattern with a leading slash
+		assertThat(mapping.match(request, "**")).isNotNull();
+		assertThat(mapping.match(request, "/**")).isNotNull();
+		assertThat(mapping.match(request, "path/*")).isNotNull();
+		assertThat(mapping.match(request, "p*/*")).isNotNull();
+		assertThat(mapping.match(request, "b*/*")).isNull();
+	}
+
+	@ParameterizedTest // CVE-2023-20860
+	@ValueSource(booleans = {true, false})
+	void getMatchableWithRequestMappingAndPatternWithoutLeadingSlash(boolean usePathPatterns) throws Exception {
+
+		GenericWebApplicationContext context = new GenericWebApplicationContext();
+		context.registerBean("controller", TestController.class, TestController::new);
+		context.registerBean("mapping", RequestMappingHandlerMapping.class, () -> {
+			RequestMappingHandlerMapping mapping = new RequestMappingHandlerMapping();
+			if (usePathPatterns) {
+				mapping.setPatternParser(new PathPatternParser());
+			}
+			return mapping;
+		});
+		context.refresh();
+
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/path");
+		MatchableHandlerMapping mapping = initIntrospector(context).getMatchableHandlerMapping(request);
+
+		assertThat(mapping).isNotNull();
+
+		// A pattern without a leading slash (e.g. mvcMatchers("**") in Spring Security)
+		// must match the same requests as the equivalent pattern with a leading slash
+		assertThat(mapping.match(request, "**")).isNotNull();
+		assertThat(mapping.match(request, "/**")).isNotNull();
+		assertThat(mapping.match(request, "path")).isNotNull();
+		assertThat(mapping.match(request, "pa*")).isNotNull();
+		assertThat(mapping.match(request, "other")).isNull();
+	}
+
 	@Test
 	void getMatchableWhereHandlerMappingDoesNotImplementMatchableInterface() {
 		StaticWebApplicationContext cxt = new StaticWebApplicationContext();
